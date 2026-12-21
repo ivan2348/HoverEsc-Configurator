@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HoverVESC Tool</title>
+<style>
+  :root{
+    --bg:#0a0d13;--bg-glow:#131b29;--hdr-top:#181f2c;--hdr-bot:#111620;--tabs-bg:#0f141e;
+    --panel:#171e2c;--panel-bot:#111622;--card-top:#192130;--card-bot:#101520;
+    --btn-top:#253044;--btn-bot:#1a2232;--btn-sh:rgba(255,255,255,.08);
+    --input-bg:#0d121b;--scope-bg:#090c12;--scope-grid:#172030;
+    --lcd-top:#080b11;--lcd-bot:#111824;--lcd-border:#2a364d;
+    --wiz-top:#17253e;--wiz-bot:#121a2a;--wiz-border:#2e4a78;
+    --cal-bg:#0e141f;--cal-tab:#0a0f18;--cal-act:#152033;
+    --border:#283448;--border-hi:#3a4b68;--accent:#3b82f6;--accent-glow:rgba(59,130,246,.35);
+    --ok:#10b981;--warn:#f59e0b;--err:#ef4444;--txt:#e6edf7;--muted:#8b9bb4;
+    --track-bg:#1d2637;--tick-maj:#94a3b8;--tick-min:#3b4b66;--tick-lbl:#7c8ea8;--hub-tail:#334155
+  }
+  body[data-theme="dark"]{
+    --bg:#050608;--bg-glow:#12141a;--hdr-top:#14161b;--hdr-bot:#0b0c0f;--tabs-bg:#090a0d;
+    --panel:#13151a;--panel-bot:#0c0d11;--card-top:#15171d;--card-bot:#0b0c10;
+    --btn-top:#23262e;--btn-bot:#17191f;--btn-sh:rgba(255,255,255,.06);
+    --input-bg:#08090c;--scope-bg:#060709;--scope-grid:#1a1c23;
+    --lcd-top:#050608;--lcd-bot:#0e1015;--lcd-border:#292d38;
+    --wiz-top:#181b22;--wiz-bot:#101217;--wiz-border:#333845;
+    --cal-bg:#0c0d12;--cal-tab:#08090c;--cal-act:#181b22;
+    --border:#22252d;--border-hi:#353945;--accent:#38bdf8;--accent-glow:rgba(56,189,248,.3);
+    --txt:#f1f5f9;--muted:#9ca3af;
+    --track-bg:#1e212a;--tick-maj:#9ca3af;--tick-min:#3f4452;--tick-lbl:#8b92a1;--hub-tail:#3f4452
+  }
+  body[data-theme="light"]{
+    --bg:#eef2f7;--bg-glow:#ffffff;--hdr-top:#ffffff;--hdr-bot:#f1f5f9;--tabs-bg:#e2e8f0;
+    --panel:#ffffff;--panel-bot:#f4f7fb;--card-top:#ffffff;--card-bot:#edf2f7;
+    --btn-top:#ffffff;--btn-bot:#e2e8f0;--btn-sh:rgba(255,255,255,.9);
+    --input-bg:#ffffff;--scope-bg:#ffffff;--scope-grid:#e2e8f0;
+    --lcd-top:#f1f5f9;--lcd-bot:#ffffff;--lcd-border:#cbd5e1;
+    --wiz-top:#eff6ff;--wiz-bot:#dbeafe;--wiz-border:#93c5fd;
+    --cal-bg:#f8fafc;--cal-tab:#e2e8f0;--cal-act:#ffffff;
+    --border:#cbd5e1;--border-hi:#94a3b8;--accent:#2563eb;--accent-glow:rgba(37,99,235,.25);
+    --txt:#0f172a;--muted:#475569;
+    --track-bg:#dce3ed;--tick-maj:#475569;--tick-min:#94a3b8;--tick-lbl:#334155;--hub-tail:#64748b
+  }
+
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(circle at 50% 0%,var(--bg-glow) 0%,var(--bg) 65%);color:var(--txt);padding-bottom:68px;min-height:100vh}
+
+  header{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,var(--hdr-top) 0%,var(--hdr-bot) 100%);
+    border-bottom:1px solid var(--border);box-shadow:0 4px 20px rgba(0,0,0,.22);
+    padding:10px 14px
+  }
+  .hdr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .logo-dot{width:11px;height:11px;border-radius:50%;background:linear-gradient(145deg,#60a5fa,var(--accent));box-shadow:0 0 10px var(--accent-glow)}
+  .brand-title{font-weight:800;font-size:1.05rem;letter-spacing:.02em;color:var(--txt)}
+  .theme-sel{
+    padding:4px 8px;border-radius:7px;border:1px solid var(--border-hi);
+    background:var(--input-bg);color:var(--txt);font-size:.76rem;font-weight:700;cursor:pointer
+  }
+  .pill{padding:3px 9px;border-radius:99px;font-size:.72rem;font-weight:700;background:var(--btn-bot);color:var(--txt);border:1px solid var(--border)}
+  .pill.ok{background:linear-gradient(180deg,#065f46,#064e3b);color:#ecfdf5;border-color:#059669}
+  .pill.err{background:linear-gradient(180deg,#991b1b,#7f1d1d);color:#fef2f2;border-color:#dc2626}
+  .pill.warn{background:linear-gradient(180deg,#92400e,#78350f);color:#fffbeb;border-color:#d97706}
+
+  .btn-row{display:grid;grid-template-columns:repeat(6,auto);gap:7px;align-items:center}
+  button{
+    border-radius:8px;padding:8px 12px;font-weight:700;font-size:.8rem;cursor:pointer;
+    background:linear-gradient(180deg,var(--btn-top) 0%,var(--btn-bot) 100%);
+    color:var(--txt);border:1px solid var(--border-hi);
+    box-shadow:inset 0 1px 0 var(--btn-sh),0 2px 4px rgba(0,0,0,.18);
+    transition:transform .08s,filter .15s;white-space:nowrap
+  }
+  button:hover:not(:disabled){filter:brightness(1.1)}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+  .b-pri{background:linear-gradient(180deg,#3b82f6 0%,#2563eb 100%);border-color:#60a5fa;color:#fff}
+  .b-ok{background:linear-gradient(180deg,#10b981 0%,#059669 100%);border-color:#34d399;color:#fff}
+  .b-warn{background:linear-gradient(180deg,#f59e0b 0%,#d97706 100%);border-color:#fbbf24;color:#fff}
+  .b-err{background:linear-gradient(180deg,#ef4444 0%,#dc2626 100%);border-color:#f87171;color:#fff}
+  .b-sm{padding:5px 10px;font-size:.75rem;border-radius:6px}
+
+  .tabs{display:flex;gap:6px;padding:8px 14px;background:var(--tabs-bg);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:7px 14px;border-radius:7px;background:transparent;border:1px solid transparent;color:var(--muted);font-weight:700;font-size:.82rem;box-shadow:none;flex-shrink:0}
+  .tab.active{background:linear-gradient(180deg,var(--btn-top) 0%,var(--panel) 100%);color:var(--accent);border-color:var(--border-hi);box-shadow:0 2px 6px rgba(0,0,0,.14)}
+
+  main{max-width:1180px;margin:14px auto;padding:0 12px}
+  .pane{display:none}.pane.active{display:block}
+
+  .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .gauge-card{
+    background:linear-gradient(160deg,var(--card-top) 0%,var(--card-bot) 100%);
+    border:1px solid var(--border);border-radius:16px;padding:10px 8px 12px;text-align:center;
+    box-shadow:inset 0 1px 0 var(--btn-sh),0 8px 20px rgba(0,0,0,.22)
+  }
+  .g-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px}
+  .gauge-card svg{width:100%;max-width:196px;height:auto;display:block;margin:0 auto;overflow:visible}
+  .g-needle{transition:transform 75ms linear}
+  .g-digital{
+    margin:-22px auto 4px;width:fit-content;min-width:98px;padding:3px 10px;border-radius:7px;
+    background:linear-gradient(180deg,var(--lcd-top) 0%,var(--lcd-bot) 100%);
+    border:1px solid var(--lcd-border);box-shadow:inset 0 2px 5px rgba(0,0,0,.25);
+    font-variant-numeric:tabular-nums;position:relative;z-index:2
+  }
+  .g-val{font-size:1.1rem;font-weight:800;color:var(--txt);line-height:1.2}
+  .g-sub{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:4px}
+
+  .motor-row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+  .mot-mini,.card,.chart-box{
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel-bot) 100%);
+    border:1px solid var(--border);border-radius:14px;padding:13px 14px;
+    box-shadow:inset 0 1px 0 var(--btn-sh),0 6px 18px rgba(0,0,0,.18)
+  }
+  .mot-mini-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700;font-size:.86rem}
+  .mot-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:.76rem;color:var(--muted)}
+  .mot-stats b{display:block;color:var(--txt);font-size:.85rem;font-variant-numeric:tabular-nums}
+
+  .test-box{margin-bottom:14px}
+  .test-ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .test-slider{flex:1;min-width:170px;accent-color:var(--accent);height:28px;cursor:pointer}
+  .test-pct{
+    min-width:64px;text-align:center;font-weight:800;font-size:.95rem;
+    padding:5px 8px;border-radius:7px;background:var(--lcd-top);
+    border:1px solid var(--lcd-border);font-variant-numeric:tabular-nums
+  }
+  .test-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-top:8px}
+  .test-meta select{padding:4px 8px;border-radius:6px;border:1px solid var(--border-hi);background:var(--input-bg);color:var(--txt);font-size:.76rem}
+  .chk-lbl{display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+
+  .chart-box{margin-bottom:14px}
+  .card-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  .card-hdr h3{margin:0;font-size:.95rem;font-weight:700}
+  .scope-wrap{background:var(--scope-bg);border:1px solid var(--border);border-radius:10px;padding:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.2)}
+  canvas{width:100%;height:195px;display:block}
+  .legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .leg-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;font-size:.74rem;font-weight:600;background:var(--btn-bot);border:1px solid var(--border);color:var(--txt);cursor:pointer;box-shadow:none}
+  .leg-btn.off{opacity:.38}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+  .field{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0}
+  .field label{font-size:.83rem;color:var(--txt);line-height:1.25}
+  .field input,.field select{
+    width:130px;padding:7px 9px;border-radius:7px;border:1px solid var(--border-hi);
+    background:var(--input-bg);color:var(--txt);font-size:.88rem;text-align:right;flex-shrink:0
+  }
+  .field select{text-align:left}
+  .field input:disabled{opacity:.55}
+  .inline-grp{display:flex;gap:6px;align-items:center}
+
+  .wiz-banner{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    margin-bottom:12px;padding:13px 15px;border-radius:14px;
+    background:linear-gradient(135deg,var(--wiz-top) 0%,var(--wiz-bot) 100%);
+    border:1px solid var(--wiz-border);box-shadow:0 6px 18px rgba(0,0,0,.16)
+  }
+  .wiz-banner h4{margin:0 0 3px;font-size:.95rem;color:var(--txt)}
+  .wiz-banner p{margin:0;font-size:.78rem;color:var(--muted)}
+
+  details.adv{margin-top:12px;border-top:1px solid var(--border);padding-top:9px}
+  details.adv summary{cursor:pointer;font-size:.8rem;font-weight:700;color:var(--accent);user-select:none;outline:none}
+
+  .cal-box{margin-top:12px;border-radius:11px;background:var(--cal-bg);border:1px solid var(--border-hi);overflow:hidden}
+  .cal-tabs{display:flex;background:var(--cal-tab);border-bottom:1px solid var(--border)}
+  .cal-tab{flex:1;padding:8px 4px;font-size:.74rem;font-weight:700;text-align:center;border:none;border-radius:0;background:transparent;color:var(--muted);box-shadow:none}
+  .cal-tab.active{background:var(--cal-act);color:var(--accent);border-bottom:2px solid var(--accent)}
+  .cal-pane{display:none;padding:11px 12px;font-size:.79rem;color:var(--muted)}
+  .cal-pane.active{display:block}
+  .cal-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .cal-row input{width:78px;padding:6px 8px;border-radius:6px;border:1px solid var(--border-hi);background:var(--input-bg);color:var(--txt);font-size:.84rem;text-align:right}
+
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(4,7,12,.72);backdrop-filter:blur(5px);
+    display:none;align-items:center;justify-content:center;z-index:50;padding:14px
+  }
+  .modal-bg.open{display:flex}
+  .modal{
+    width:100%;max-width:480px;background:linear-gradient(180deg,var(--panel) 0%,var(--panel-bot) 100%);
+    border:1px solid var(--border-hi);border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.55)
+  }
+  .modal-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+  .modal-hdr h3{margin:0;font-size:1.02rem}
+  .step-dots{display:flex;gap:6px;margin-bottom:14px}
+  .step-dot{flex:1;height:4px;border-radius:2px;background:var(--border)}
+  .step-dot.on{background:var(--accent)}
+  .wiz-step{display:none}.wiz-step.active{display:block}
+  .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+  .choice-btn{text-align:left;padding:11px;border-radius:10px;border:1px solid var(--border-hi);background:var(--cal-bg);color:var(--txt);box-shadow:none}
+  .choice-btn.sel{border-color:var(--accent);background:var(--cal-act);box-shadow:0 0 0 1px var(--accent)}
+  .choice-btn b{display:block;font-size:.86rem;margin-bottom:2px}
+  .choice-btn span{font-size:.73rem;color:var(--muted);font-weight:500;white-space:normal}
+  .wiz-presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .wiz-foot{display:flex;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+  .wiz-preview{padding:9px 11px;border-radius:8px;background:var(--cal-bg);border:1px solid var(--border);font-size:.8rem;color:var(--txt);margin-top:10px}
+
+  #toast{
+    position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+    background:var(--panel);color:var(--txt);border:1px solid var(--accent);padding:10px 18px;border-radius:10px;
+    font-size:.84rem;font-weight:600;display:none;z-index:99;box-shadow:0 10px 28px rgba(0,0,0,.45);max-width:92vw;text-align:center
+  }
+
+  @media (max-width:780px){
+    header{padding:9px 10px}
+    .btn-row{grid-template-columns:repeat(3,1fr);gap:6px}
+    button{padding:8px 6px;font-size:.76rem}
+    .gauges{grid-template-columns:repeat(2,1fr);gap:9px}
+    .gauge-card{padding:8px 5px 10px;border-radius:13px}
+    .g-label{font-size:.66rem}
+    .g-digital{margin:-18px auto 3px;min-width:84px;padding:2px 7px}
+    .g-val{font-size:.96rem}
+    .g-sub{font-size:.66rem}
+    .motor-row{grid-template-columns:1fr;gap:9px}
+    canvas{height:165px}
+    .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body data-theme="blue">
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden;pointer-events:none">
+  <defs>
+    <linearGradient id="bezelOuter" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop id="bzO0" offset="0%" stop-color="#4b5c78"/><stop id="bzO1" offset="45%" stop-color="#222c3e"/><stop id="bzO2" offset="100%" stop-color="#0b0f17"/>
+    </linearGradient>
+    <linearGradient id="bezelInner" x1="85%" y1="95%" x2="15%" y2="5%">
+      <stop id="bzI0" offset="0%" stop-color="#3a4a66"/><stop id="bzI1" offset="50%" stop-color="#141a26"/><stop id="bzI2" offset="100%" stop-color="#070a10"/>
+    </linearGradient>
+    <radialGradient id="dialFace" cx="50%" cy="42%" r="58%">
+      <stop id="df0" offset="0%" stop-color="#1d2638"/><stop id="df1" offset="70%" stop-color="#101521"/><stop id="df2" offset="100%" stop-color="#080b11"/>
+    </radialGradient>
+    <linearGradient id="glassSheen" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.16)"/><stop offset="100%" stop-color="rgba(255,255,255,0.0)"/>
+    </linearGradient>
+    <radialGradient id="hubCap" cx="35%" cy="30%" r="70%">
+      <stop id="hc0" offset="0%" stop-color="#cbd5e1"/><stop id="hc1" offset="45%" stop-color="#475569"/><stop id="hc2" offset="100%" stop-color="#0f172a"/>
+    </radialGradient>
+    <linearGradient id="needleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop id="nd0" offset="0%" stop-color="#e2e8f0"/><stop id="nd1" offset="50%" stop-color="#ffffff"/><stop id="nd2" offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <filter id="needleShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+    <filter id="arcGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+</svg>
+
+<header>
+  <div class="hdr-top">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span class="brand-title">HoverVESC Tool</span>
+      <span id="connPill" class="pill">Disconnected</span>
+      <span id="faultPill" class="pill ok">No Faults</span>
+      <span id="tempPill" class="pill">-- °C</span>
+    </div>
+    <select id="themeSelect" class="theme-sel" onchange="setTheme(this.value)" title="UI Theme">
+      <option value="blue">Theme: Blue</option>
+      <option value="dark">Theme: Dark</option>
+      <option value="light">Theme: Light</option>
+    </select>
+  </div>
+  <div class="btn-row">
+    <button id="btnConn" class="b-pri">Connect BLE</button>
+    <button id="btnRead" disabled>Read</button>
+    <button id="btnWrite" class="b-pri" disabled>Write Live</button>
+    <button id="btnSave" class="b-ok" disabled>Save Flash</button>
+    <button id="btnWizard" class="b-warn">Setup Wizard</button>
+    <button id="btnResetAll" class="b-err" disabled>Defaults</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="rt">Realtime Data</button>
+  <button class="tab" data-tab="mot">Motors &amp; Drivetrain</button>
+  <button class="tab" data-tab="ctrl">Throttle &amp; Remote</button>
+  <button class="tab" data-tab="bat">Battery &amp; Calibration</button>
+</div>
+
+<main>
+  <!-- REALTIME TAB -->
+  <div id="rt" class="pane active">
+    <div class="gauges" id="gaugeGrid"></div>
+
+    <div class="motor-row">
+      <div class="mot-mini">
+        <div class="mot-mini-hdr"><span>Left Motor</span><span id="calBadgeL" class="pill">Uncalibrated</span></div>
+        <div class="mot-stats">
+          <div>R<sub>s</sub> / L<sub>s</sub><b id="motRL_L">--</b></div>
+          <div>Phase I<sub>q</sub><b id="motIq_L">--</b></div>
+          <div>Batt I<sub>dc</sub><b id="motIdc_L">--</b></div>
+        </div>
+      </div>
+      <div class="mot-mini">
+        <div class="mot-mini-hdr"><span>Right Motor</span><span id="calBadgeR" class="pill">Uncalibrated</span></div>
+        <div class="mot-stats">
+          <div>R<sub>s</sub> / L<sub>s</sub><b id="motRL_R">--</b></div>
+          <div>Phase I<sub>q</sub><b id="motIq_R">--</b></div>
+          <div>Batt I<sub>dc</sub><b id="motIdc_R">--</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card test-box">
+      <div class="card-hdr">
+        <h3>Bench Motor Test <span style="font-weight:500;font-size:.75rem;color:var(--muted)">(Lift wheels off ground)</span></h3>
+        <span id="testStatePill" class="pill">Idle</span>
+      </div>
+      <div class="test-ctrl">
+        <input id="testSlider" class="test-slider" type="range" min="-50" max="50" step="1" value="0" disabled oninput="onTestSliderInput()">
+        <div id="testPct" class="test-pct">0%</div>
+        <button id="btnTestStop" type="button" class="b-err" disabled onclick="stopMotorTest()">STOP</button>
+      </div>
+      <div class="test-meta">
+        <span>Motor:</span>
+        <select id="testMotor" onchange="onTestSliderInput()">
+          <option value="3">Both Enabled</option>
+          <option value="1">Left Only</option>
+          <option value="2">Right Only</option>
+        </select>
+        <label class="chk-lbl"><input id="testFullChk" type="checkbox" onchange="toggleTestFullRange()"> Unlock &plusmn;100%</label>
+        <span>600 ms BLE watchdog auto-stops if disconnected.</span>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="card-hdr">
+        <h3>Realtime Telemetry Scope</h3>
+        <div class="inline-grp">
+          <button id="btnStream" type="button" class="b-sm" disabled>Stream: On</button>
+          <button id="btnPauseScope" type="button" class="b-sm">Pause</button>
+          <button id="btnClearScope" type="button" class="b-sm">Clear</button>
+        </div>
+      </div>
+      <div class="scope-wrap"><canvas id="scope"></canvas></div>
+      <div class="legend" id="scopeLegend"></div>
+    </div>
+  </div>
+
+  <!-- MOTORS & DRIVETRAIN -->
+  <div id="mot" class="pane">
+    <div class="wiz-banner">
+      <div>
+        <h4>Guided Motor &amp; Drivetrain Setup Wizard</h4>
+        <p>Configure pole count, hub vs. belt/gear mid-drive ratio, tire size, and auto-calibrate in 4 steps.</p>
+      </div>
+      <div class="inline-grp">
+        <button type="button" class="b-pri" onclick="openWizard()">Launch Setup Wizard</button>
+        <button id="btnCal" type="button" class="b-warn" disabled>Auto-Cal Only</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-hdr"><h3>Motors &amp; Drivetrain</h3><button type="button" class="b-sm" onclick="resetSection(['left_ena','right_ena','invert_l','invert_r','pole_pairs_l','pole_pairs_r','comm_mode','drive_ratio','wheel_diam_mm'])">Defaults</button></div>
+        <div class="field"><label>Enable Left Motor</label><select id="left_ena"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+        <div class="field"><label>Enable Right Motor</label><select id="right_ena"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+        <div class="field"><label>Invert Left Direction</label><select id="invert_l"><option value="0">Normal</option><option value="1">Inverted</option></select></div>
+        <div class="field"><label>Invert Right Direction</label><select id="invert_r"><option value="0">Normal</option><option value="1">Inverted</option></select></div>
+        <div class="field"><label>Left Pole Pairs (Poles &divide; 2)</label><input id="pole_pairs_l" type="number" step="1" min="1" max="30"></div>
+        <div class="field"><label>Right Pole Pairs (Poles &divide; 2)</label><input id="pole_pairs_r" type="number" step="1" min="1" max="30"></div>
+        <div class="field"><label>Commutation Mode</label><select id="comm_mode"><option value="0">FOC Torque</option><option value="1">Sinusoidal</option></select></div>
+        <div class="field"><label>Drivetrain Type</label><select id="drivetrain_type" onchange="onDrivetrainChange()"><option value="hub">Hub / Direct Drive (1:1)</option><option value="mid">Belt / Gear Mid-Drive</option></select></div>
+        <div class="field"><label>Drive Ratio (Wheel : Motor)</label><input id="drive_ratio" type="number" step="0.05" min="0.25" max="11.75"></div>
+        <div class="field"><label>Tire / Wheel Diameter [mm]</label><input id="wheel_diam_mm" type="number" step="1" min="20" max="511"></div>
+        <div class="field"><label>Display Speed Unit</label><select id="speed_unit" onchange="onSpeedUnitChange()"><option value="mph">MPH (mi/h)</option><option value="kmh">km/h</option></select></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>Current &amp; Speed Limits</h3><button type="button" class="b-sm" onclick="resetSection(['i_mot_max_a','i_regen_max_a','i_dc_max_a','i_dc_chop_a','n_mot_max_rpm'])">Defaults</button></div>
+        <div class="field"><label>Motor Max Current [A]</label><input id="i_mot_max_a" type="number" step="0.5" min="1" max="60"></div>
+        <div class="field"><label>Max Regen / Brake Current [A]</label><input id="i_regen_max_a" type="number" step="0.5" min="1" max="60"></div>
+        <div class="field"><label>Battery Max Current [A]</label><input id="i_dc_max_a" type="number" step="0.5" min="1" max="60"></div>
+        <div class="field"><label>Max Motor RPM (0 = unlimited)</label><input id="n_mot_max_rpm" type="number" step="50" min="0" max="10000"></div>
+
+        <details class="adv">
+          <summary>Advanced Limits &amp; Calibration Loop</summary>
+          <div class="field"><label>DC Link Hard Chop [A]</label><input id="i_dc_chop_a" type="number" step="0.5" min="1" max="75"></div>
+          <div class="field"><label>Cal Test Current [A]</label><input id="cal_current_a" type="number" step="0.1" min="0.5" max="10"></div>
+          <div class="field"><label>FOC Current Loop BW [Hz]</label><input id="foc_current_bw_hz" type="number" step="10" min="30" max="1000"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- THROTTLE & REMOTE -->
+  <div id="ctrl" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-hdr"><h3>Braking &amp; Field Weakening</h3><button type="button" class="b-sm" onclick="resetSection(['smart_brake_ena','smart_rev_rpm_window','smart_brake_hold_a','fw_ena','fw_max_a','phase_adv_max_deg','fw_lo','fw_hi'])">Defaults</button></div>
+        <div class="field"><label>Smart Brake-to-Stop</label><select id="smart_brake_ena"><option value="1">Enabled (Safe Brake)</option><option value="0">Disabled (Direct Rev)</option></select></div>
+        <div class="field"><label>Enable Field Weakening</label><select id="fw_ena"><option value="0">Disabled</option><option value="1">Enabled</option></select></div>
+        <div class="field"><label>FOC Field Weakening Max [A]</label><input id="fw_max_a" type="number" step="0.5" min="0" max="25"></div>
+
+        <details class="adv">
+          <summary>Advanced Brake &amp; Weakening Tuning</summary>
+          <div class="field"><label>Reverse Window [RPM]</label><input id="smart_rev_rpm_window" type="number" step="5" min="5" max="300"></div>
+          <div class="field"><label>Standstill Hold Current [A]</label><input id="smart_brake_hold_a" type="number" step="0.5" min="0" max="30"></div>
+          <div class="field"><label>Sine Phase Advance Max [deg]</label><input id="phase_adv_max_deg" type="number" step="1" min="0" max="45"></div>
+          <div class="field"><label>FW Ramp Start [100..950]</label><input id="fw_lo" type="number" step="25" min="100" max="950"></div>
+          <div class="field"><label>FW Ramp Max [150..1000]</label><input id="fw_hi" type="number" step="25" min="150" max="1000"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>Remote Input &amp; Failsafe</h3><button type="button" class="b-sm" onclick="resetSection(['tank_steering','steer_coeff','input_filter_alpha','usart_timeout_ms'])">Defaults</button></div>
+        <div class="field"><label>Control Mode</label><select id="tank_steering"><option value="0">Throttle + Steer Mix</option><option value="1">Tank (L / R Independent)</option></select></div>
+        <div class="field"><label>Throttle Smoothing [0.02..1.0]</label><input id="input_filter_alpha" type="number" step="0.01" min="0.02" max="1"></div>
+        <div class="field"><label>Signal Loss Failsafe [ms]</label><input id="usart_timeout_ms" type="number" step="50" min="100" max="5000"></div>
+
+        <details class="adv">
+          <summary>Advanced Steering</summary>
+          <div class="field"><label>Steer Mix Gain</label><input id="steer_coeff" type="number" step="0.05" min="0" max="2"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- BATTERY & CALIBRATION -->
+  <div id="bat" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-hdr"><h3>Battery Protection</h3><button type="button" class="b-sm" onclick="resetSection(['bat_cells','uvlo_poweroff_ena','bat_low1_cell_mv','bat_low2_cell_mv','bat_dead_cell_mv','bat_ov_start_mv','bat_ov_max_mv','bat_ov_hard_mv'])">Defaults</button></div>
+        <div class="field"><label>Battery Series Cells (S)</label><input id="bat_cells" type="number" step="1" min="3" max="15" oninput="drawScope()"></div>
+        <div class="field"><label>Low-Voltage Auto Power-Off</label><select id="uvlo_poweroff_ena"><option value="0">Off (Bench PSU)</option><option value="1">Enabled (Battery)</option></select></div>
+        <div class="field"><label>Cell Cutoff Voltage [mV/cell]</label><input id="bat_dead_cell_mv" type="number" step="10" min="2500" max="4000" oninput="drawScope()"></div>
+        <div class="field"><label>Overvolt Hard Cutoff [mV]</label><input id="bat_ov_hard_mv" type="number" step="100" min="10000" max="75000"></div>
+
+        <details class="adv">
+          <summary>Advanced Warning &amp; Regen Thresholds</summary>
+          <div class="field"><label>Low Warn 1 [mV/cell]</label><input id="bat_low1_cell_mv" type="number" step="10" min="2800" max="4200"></div>
+          <div class="field"><label>Low Warn 2 [mV/cell]</label><input id="bat_low2_cell_mv" type="number" step="10" min="2700" max="4200"></div>
+          <div class="field"><label>Regen Taper Start [mV]</label><input id="bat_ov_start_mv" type="number" step="100" min="10000" max="70000"></div>
+          <div class="field"><label>Regen Taper End [mV]</label><input id="bat_ov_max_mv" type="number" step="100" min="10000" max="72000"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><h3>Sensor Calibration Wizards</h3><button type="button" class="b-sm" onclick="resetSection(['bat_calib_real_mv','bat_calib_adc','a2bit_conv','dc_a2bit_conv','temp_offset_c'])">Defaults</button></div>
+
+        <div class="cal-box" style="margin-top:0">
+          <div class="cal-tabs">
+            <button type="button" class="cal-tab active" onclick="switchCalTab('calV',this)">Voltage</button>
+            <button type="button" class="cal-tab" onclick="switchCalTab('calDC',this)">DC Shunt</button>
+            <button type="button" class="cal-tab" onclick="switchCalTab('calPh',this)">Phase Gain</button>
+            <button type="button" class="cal-tab" onclick="switchCalTab('calT',this)">Temp</button>
+          </div>
+          <div id="calV" class="cal-pane active">
+            <div>Measure battery/PSU with a multimeter, enter Volts below, and click Calibrate. Live ADC: <b id="liveAdc">--</b></div>
+            <div class="cal-row">
+              <span>Measured [V]:</span><input id="wizVolts" type="number" step="0.01" value="39.70">
+              <button type="button" class="b-sm b-pri" onclick="applyBattCalWiz(false)">Apply</button>
+              <button type="button" class="b-sm b-ok" onclick="applyBattCalWiz(true)">Calibrate &amp; Write</button>
+            </div>
+          </div>
+          <div id="calDC" class="cal-pane">
+            <div>Compare PSU draw vs. displayed <b>Battery Current</b> while spinning steadily to tune <b>DC-Link Gain</b>.</div>
+            <div class="cal-row">
+              <span>PSU [A]:</span><input id="hlpPsu" type="number" step="0.1" value="2.5">
+              <span>Shown Idc [A]:</span><input id="hlpShown" type="number" step="0.1" value="3.8">
+              <button type="button" class="b-sm b-pri" onclick="calcDcGain()">Compute</button>
+            </div>
+          </div>
+          <div id="calPh" class="cal-pane">
+            <div>Tune <b>Phase Gain</b> using true per-phase R<sub>s</sub> (half of multimeter line-to-line R) vs. ESC detected R<sub>s</sub> (then re-run Auto-Cal).</div>
+            <div class="cal-row">
+              <span>True R<sub>s</sub> [m&Omega;]:</span><input id="hlpTrueRs" type="number" step="1" value="65">
+              <span>ESC R<sub>s</sub> [m&Omega;]:</span><input id="hlpEscRs" type="number" step="1" value="128">
+              <button type="button" class="b-sm b-pri" onclick="calcPhaseGain()">Compute</button>
+            </div>
+          </div>
+          <div id="calT" class="cal-pane">
+            <div>STM32 internal sensors vary chip-to-chip. While cool/idle, enter room temp to zero out offset. Live read: <b id="liveTemp">-- °C</b></div>
+            <div class="cal-row">
+              <span>Actual [°C]:</span><input id="wizTemp" type="number" step="0.5" value="24.0">
+              <button type="button" class="b-sm b-pri" onclick="applyTempCalWiz(false)">Apply</button>
+              <button type="button" class="b-sm b-ok" onclick="applyTempCalWiz(true)">Calibrate &amp; Write</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="adv" open>
+          <summary>Raw Calibration Values</summary>
+          <div class="field"><label>Calibrated Voltage [mV]</label><input id="bat_calib_real_mv" type="number" step="10" min="5000" max="80000"></div>
+          <div class="field"><label>Battery Calib ADC Counts</label>
+            <div class="inline-grp"><input id="bat_calib_adc" type="number" step="1" min="100" max="4095" style="width:76px"><button type="button" class="b-sm" onclick="useLiveAdc()">Live</button></div>
+          </div>
+          <div class="field"><label>Phase Current Gain (Rds_on) [cnt/A]</label><input id="a2bit_conv" type="number" step="0.1" min="5" max="200"></div>
+          <div class="field"><label>DC-Link Shunt Gain [cnt/A]</label><input id="dc_a2bit_conv" type="number" step="0.1" min="5" max="200"></div>
+          <div class="field"><label>Temp Sensor Offset [°C]</label><input id="temp_offset_c" type="number" step="0.5" min="-50" max="50"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- SETUP WIZARD MODAL -->
+<div id="wizModal" class="modal-bg">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3 id="wizTitle">Setup Wizard (1/4)</h3>
+      <button type="button" class="b-sm" onclick="closeWizard()">Close</button>
+    </div>
+    <div class="step-dots"><div class="step-dot on"></div><div class="step-dot"></div><div class="step-dot"></div><div class="step-dot"></div></div>
+
+    <div class="wiz-step active" data-step="1">
+      <div class="field"><label>Active Motors</label>
+        <select id="w_motors"><option value="L">Left Motor Only</option><option value="R">Right Motor Only</option><option value="LR">Dual (Left + Right)</option></select>
+      </div>
+      <div class="field"><label>Magnet Poles (Total Magnets)</label><input id="w_poles" type="number" step="2" min="2" max="60" value="14"></div>
+      <div class="wiz-presets">
+        <button type="button" class="b-sm" onclick="document.getElementById('w_poles').value=14;updateWizPreview()">Skate Outrunner (14p / 7pp)</button>
+        <button type="button" class="b-sm" onclick="document.getElementById('w_poles').value=30;updateWizPreview()">Hoverboard Hub (30p / 15pp)</button>
+      </div>
+      <div class="field"><label>Commutation</label><select id="w_comm"><option value="0">FOC Torque (Recommended)</option><option value="1">Sinusoidal</option></select></div>
+    </div>
+
+    <div class="wiz-step" data-step="2">
+      <div class="choice-grid">
+        <button type="button" id="wc_hub" class="choice-btn sel" onclick="setWizDrive('hub')">
+          <b>Hub / Direct Drive</b><span>Motor is inside wheel or 1:1 direct shaft (ratio = 1.00)</span>
+        </button>
+        <button type="button" id="wc_mid" class="choice-btn" onclick="setWizDrive('mid')">
+          <b>Mid-Drive (Belt / Gear)</b><span>Belt-driven skateboard, chain, or geared reduction</span>
+        </button>
+      </div>
+      <div id="w_gearing_box" style="display:none">
+        <div class="field"><label>Motor Pulley / Sprocket Teeth</label><input id="w_mot_t" type="number" step="1" min="6" max="100" value="15" oninput="calcWizRatio()"></div>
+        <div class="field"><label>Wheel Pulley / Sprocket Teeth</label><input id="w_whl_t" type="number" step="1" min="10" max="200" value="36" oninput="calcWizRatio()"></div>
+        <div class="field"><label>Drive Ratio (Wheel : Motor)</label><input id="w_ratio" type="number" step="0.05" min="0.25" max="11.75" value="2.40" oninput="updateWizPreview()"></div>
+      </div>
+    </div>
+
+    <div class="wiz-step" data-step="3">
+      <div class="field"><label>Tire Diameter</label>
+        <div class="inline-grp">
+          <input id="w_diam" type="number" step="1" min="1" max="511" value="90" style="width:82px" oninput="updateWizPreview()">
+          <select id="w_unit" style="width:70px" onchange="convertWizDiamUnit()"><option value="mm">mm</option><option value="in">in</option></select>
+        </div>
+      </div>
+      <div class="wiz-presets">
+        <button type="button" class="b-sm" onclick="setWizTire(90)">90mm Street</button>
+        <button type="button" class="b-sm" onclick="setWizTire(105)">105mm Cloud</button>
+        <button type="button" class="b-sm" onclick="setWizTire(165)">165mm (6.5")</button>
+        <button type="button" class="b-sm" onclick="setWizTire(200)">200mm (8" AT)</button>
+        <button type="button" class="b-sm" onclick="setWizTire(254)">254mm (10")</button>
+      </div>
+      <div class="wiz-preview" id="w_preview">Preview: --</div>
+    </div>
+
+    <div class="wiz-step" data-step="4">
+      <div class="wiz-preview" id="w_summary" style="margin-top:0;line-height:1.55"></div>
+      <p style="font-size:.8rem;color:#fbbf24;margin:12px 0 0">Keep drive wheels lifted off the ground before starting Auto-Calibration.</p>
+    </div>
+
+    <div class="wiz-foot">
+      <button type="button" id="w_prev" onclick="wizNav(-1)">Back</button>
+      <div class="inline-grp">
+        <button type="button" id="w_apply_only" class="b-pri" style="display:none" onclick="finishWizard(false)">Apply Only</button>
+        <button type="button" id="w_next" class="b-ok" onclick="wizNav(1)">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const NUS_SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX  = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX  = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const CAL_MAGIC = 0x464F4333;
+
+const DEFAULTS = {
+  bat_calib_real_mv:39700, bat_ov_start_mv:43000, bat_ov_max_mv:45000, bat_ov_hard_mv:47000,
+  i_mot_max_a:15.0, i_regen_max_a:15.0, i_dc_max_a:17.0, i_dc_chop_a:20.0, smart_brake_hold_a:6.0,
+  fw_max_a:5.0, phase_adv_max_deg:25.0, a2bit_conv:40.0, dc_a2bit_conv:76.0, steer_coeff:1.0,
+  input_filter_alpha:0.15, cal_current_a:2.2, temp_offset_c:0.0, foc_current_bw_hz:150.0,
+  n_mot_max_rpm:2000, smart_rev_rpm_window:40, fw_lo:700, fw_hi:1000,
+  bat_calib_adc:1492, bat_low1_cell_mv:3600, bat_low2_cell_mv:3500, bat_dead_cell_mv:3370,
+  usart_timeout_ms:500, left_ena:1, right_ena:0, invert_l:0, invert_r:0,
+  pole_pairs_l:7, pole_pairs_r:7, comm_mode:0, smart_brake_ena:1, fw_ena:0,
+  bat_cells:8, uvlo_poweroff_ena:0, tank_steering:0, drive_ratio:1.00, wheel_diam_mm:165
+};
+
+let bleDev=null, rxChar=null, txChar=null, lastRawAdc=1492, lastTempC=null;
+let scopePaused=false, streamOn=true, wizStep=1, wizDrive='hub';
+let testTimer=null, bleBusy=false;
+let speedUnit = 'mph', curTheme = 'blue';
+try {
+  speedUnit = localStorage.getItem('hv_speed_unit') === 'kmh' ? 'kmh' : 'mph';
+  const savedTheme = localStorage.getItem('hv_theme');
+  if (savedTheme === 'dark' || savedTheme === 'light' || savedTheme === 'blue') curTheme = savedTheme;
+} catch (_) {}
+
+const hist = {kmh:[], w:[], a:[], idc:[], v:[]};
+Object.keys(DEFAULTS).forEach(k=>{ const el=document.getElementById(k); if(el) el.value=DEFAULTS[k]; });
+document.getElementById('speed_unit').value = speedUnit;
+document.getElementById('themeSelect').value = curTheme;
+
+const SVG_THEMES = {
+  blue:  {bzO:['#4b5c78','#222c3e','#0b0f17'], bzI:['#3a4a66','#141a26','#070a10'], df:['#1d2638','#101521','#080b11'], hc:['#cbd5e1','#475569','#0f172a'], nd:['#e2e8f0','#ffffff','#94a3b8'], stroke:'#070a0f'},
+  dark:  {bzO:['#444854','#1d1f26','#050608'], bzI:['#323540','#111318','#040507'], df:['#181a21','#0d0e13','#050608'], hc:['#d1d5db','#4b5563','#090a0d'], nd:['#e5e7eb','#ffffff','#9ca3af'], stroke:'#050608'},
+  light: {bzO:['#ffffff','#cbd5e1','#64748b'], bzI:['#94a3b8','#e2e8f0','#cbd5e1'], df:['#ffffff','#f1f5f9','#e2e8f0'], hc:['#f8fafc','#94a3b8','#475569'], nd:['#334155','#0f172a','#475569'], stroke:'#94a3b8'}
+};
+
+function setTheme(name) {
+  curTheme = (name === 'dark' || name === 'light') ? name : 'blue';
+  document.body.setAttribute('data-theme', curTheme);
+  document.getElementById('themeSelect').value = curTheme;
+  try { localStorage.setItem('hv_theme', curTheme); } catch (_) {}
+
+  const p = SVG_THEMES[curTheme];
+  ['bzO0','bzO1','bzO2'].forEach((id,i)=>document.getElementById(id).setAttribute('stop-color', p.bzO[i]));
+  ['bzI0','bzI1','bzI2'].forEach((id,i)=>document.getElementById(id).setAttribute('stop-color', p.bzI[i]));
+  ['df0','df1','df2'].forEach((id,i)=>document.getElementById(id).setAttribute('stop-color', p.df[i]));
+  ['hc0','hc1','hc2'].forEach((id,i)=>document.getElementById(id).setAttribute('stop-color', p.hc[i]));
+  ['nd0','nd1','nd2'].forEach((id,i)=>document.getElementById(id).setAttribute('stop-color', p.nd[i]));
+  document.querySelectorAll('.dial-face-circle').forEach(el=>el.setAttribute('stroke', p.stroke));
+  drawScope();
+}
+
+const GAUGE_DEFS = [
+  {id:'gSpd', title:'Vehicle Speed',   min:-35,   max:35,   unit:'mph', col:'#06b6d4', negCol:'#a855f7', bipolar:true,  dec:1, ticks:[-35,-20,-10,0,10,20,35]},
+  {id:'gW',   title:'Motor Power',     min:-1500, max:1500, unit:'W',   col:'#3b82f6', negCol:'#10b981', bipolar:true,  dec:0, ticks:[-1500,-750,0,750,1500]},
+  {id:'gIa',  title:'Phase Current',   min:-30,   max:30,   unit:'A',   col:'#10b981', negCol:'#f43f5e', bipolar:true,  dec:1, ticks:[-30,-15,0,15,30]},
+  {id:'gIdc', title:'Battery Current', min:-24,   max:24,   unit:'A',   col:'#f59e0b', negCol:'#34d399', bipolar:true,  dec:1, ticks:[-24,-12,0,12,24]},
+  {id:'gV',   title:'Battery Voltage', min:20,    max:50,   unit:'V',   col:'#10b981', negCol:'#ef4444', bipolar:false, dec:1, ticks:[20,25,30,35,40,45,50]},
+  {id:'gDuty',title:'Modulation',      min:0,     max:100,  unit:'%',   col:'#ec4899', negCol:'#ec4899', bipolar:false, dec:1, ticks:[0,20,40,60,80,100]}
+];
+const lastGaugeVal = GAUGE_DEFS.map(g => ({val: g.bipolar ? 0 : g.min, sub: '--', col: null}));
+
+function polar(cx, cy, r, deg) {
+  const rad = deg * Math.PI / 180;
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+}
+function arcPath(cx, cy, r, a0, a1) {
+  if (Math.abs(a1 - a0) < 0.15) return '';
+  const sweep = a1 >= a0 ? 1 : 0, diff = Math.abs(a1 - a0), large = diff > 180 ? 1 : 0;
+  const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} ${sweep} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+function getVoltBounds() {
+  const cells = Math.max(3, Math.min(15, parseInt(document.getElementById('bat_cells').value, 10) || 8));
+  const deadMv = Math.max(2500, Math.min(4000, parseInt(document.getElementById('bat_dead_cell_mv').value, 10) || 3370));
+  const vMin = cells * (deadMv / 1000.0);
+  const vMax = Math.max(vMin + 1.0, cells * 4.20);
+  return {cells, vMin, vMax};
+}
+function lerpRGB(c1, c2, t) {
+  const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+  const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+  const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+  return `rgb(${r},${g},${b})`;
+}
+function voltageColor(v, vMin, vMax) {
+  const t = Math.max(0, Math.min(1, (v - vMin) / (vMax - vMin)));
+  const red = [239, 68, 68], amber = [245, 158, 11], green = [16, 185, 129];
+  return t < 0.5 ? lerpRGB(red, amber, t * 2) : lerpRGB(amber, green, (t - 0.5) * 2);
+}
+
+function buildGauges() {
+  const gGrid = document.getElementById('gaugeGrid');
+  gGrid.innerHTML = '';
+  const faceStroke = SVG_THEMES[curTheme].stroke;
+  GAUGE_DEFS.forEach((g, idx) => {
+    let ticksSvg = '';
+    for (let i = 0; i <= 24; i++) {
+      const deg = 135 + (i / 24) * 270, isMajor = (i % 4 === 0);
+      const [x1, y1] = polar(110, 110, isMajor ? 84 : 87, deg), [x2, y2] = polar(110, 110, 92, deg);
+      ticksSvg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isMajor?'var(--tick-maj)':'var(--tick-min)'}" stroke-width="${isMajor?2:1.1}" stroke-linecap="round"/>`;
+    }
+    g.ticks.forEach(tv => {
+      const deg = 135 + ((tv - g.min) / (g.max - g.min)) * 270;
+      const [tx, ty] = polar(110, 110, 61, deg);
+      const lbl = Math.abs(tv) >= 1000 ? (tv/1000)+'k' : tv;
+      ticksSvg += `<text x="${tx.toFixed(1)}" y="${(ty+3).toFixed(1)}" text-anchor="middle" fill="var(--tick-lbl)" font-size="10" font-weight="700">${lbl}</text>`;
+    });
+
+    gGrid.innerHTML += `
+    <div class="gauge-card">
+      <div class="g-label">${g.title}</div>
+      <svg viewBox="0 0 220 208">
+        <circle cx="110" cy="110" r="102" fill="url(#bezelOuter)"/>
+        <circle cx="110" cy="110" r="97" fill="url(#bezelInner)"/>
+        <circle class="dial-face-circle" cx="110" cy="110" r="93" fill="url(#dialFace)" stroke="${faceStroke}" stroke-width="1.5"/>
+        <path d="${arcPath(110,110,76,135,405)}" fill="none" stroke="var(--track-bg)" stroke-width="9" stroke-linecap="round"/>
+        <path id="${g.id}_arc" d="" fill="none" stroke="${g.col}" stroke-width="9" stroke-linecap="round" filter="url(#arcGlow)"/>
+        ${ticksSvg}
+        <path d="M 28 96 A 84 84 0 0 1 192 96 A 110 70 0 0 0 28 96 Z" fill="url(#glassSheen)"/>
+        <g id="${g.id}_ndl" class="g-needle" transform="rotate(-135 110 110)" filter="url(#needleShadow)">
+          <polygon points="107.2,114 112.8,114 111.1,36 108.9,36" fill="url(#needleGrad)"/>
+          <polygon points="106.5,114 113.5,114 112,129 108,129" fill="var(--hub-tail)"/>
+        </g>
+        <circle cx="110" cy="110" r="12" fill="url(#hubCap)" stroke="${faceStroke}" stroke-width="1.5"/>
+        <circle id="${g.id}_dot" cx="110" cy="110" r="4.5" fill="${g.col}" opacity="0.9"/>
+      </svg>
+      <div class="g-digital"><div class="g-val" id="${g.id}_val">0 ${g.unit}</div></div>
+      <div class="g-sub" id="${g.id}_sub">--</div>
+    </div>`;
+    const st = lastGaugeVal[idx];
+    setGauge(idx, st.val, st.sub, st.col);
+  });
+}
+
+function setGauge(idx, val, sub, customColor=null) {
+  const g = GAUGE_DEFS[idx];
+  lastGaugeVal[idx] = {val, sub, col: customColor};
+
+  const clamped = Math.max(g.min, Math.min(g.max, val));
+  const frac = (clamped - g.min) / (g.max - g.min);
+  const valDeg = 135 + frac * 270, rotDeg = -135 + frac * 270;
+  const arcEl = document.getElementById(g.id + '_arc');
+  const dotEl = document.getElementById(g.id + '_dot');
+
+  let activeCol = customColor || g.col;
+  if (g.bipolar) {
+    const zeroDeg = 135 + ((0 - g.min) / (g.max - g.min)) * 270;
+    arcEl.setAttribute('d', arcPath(110, 110, 76, zeroDeg, valDeg));
+    if (!customColor) activeCol = val < -0.05 ? g.negCol : g.col;
+  } else {
+    arcEl.setAttribute('d', arcPath(110, 110, 76, 135, valDeg));
+  }
+  arcEl.setAttribute('stroke', activeCol);
+  if (dotEl) dotEl.setAttribute('fill', activeCol);
+
+  document.getElementById(g.id + '_ndl').setAttribute('transform', `rotate(${rotDeg.toFixed(1)} 110 110)`);
+  document.getElementById(g.id + '_val').textContent = `${val.toFixed(g.dec)} ${g.unit}`;
+  if (sub !== undefined) document.getElementById(g.id + '_sub').textContent = sub;
+}
+
+function applySpeedUnitUI() {
+  const isKmh = (speedUnit === 'kmh');
+  GAUGE_DEFS[0].unit  = isKmh ? 'km/h' : 'mph';
+  GAUGE_DEFS[0].min   = isKmh ? -55 : -35;
+  GAUGE_DEFS[0].max   = isKmh ? 55 : 35;
+  GAUGE_DEFS[0].ticks = isKmh ? [-55,-35,-15,0,15,35,55] : [-35,-20,-10,0,10,20,35];
+
+  SCOPE_CH[0].label = isKmh ? 'Speed [km/h]' : 'Speed [mph]';
+  SCOPE_CH[0].min   = isKmh ? -55 : -35;
+  SCOPE_CH[0].max   = isKmh ? 55 : 35;
+  const spdLeg = document.getElementById('leg_kmh');
+  if (spdLeg) spdLeg.textContent = SCOPE_CH[0].label;
+
+  buildGauges();
+  drawScope();
+}
+
+function onSpeedUnitChange() {
+  speedUnit = document.getElementById('speed_unit').value === 'kmh' ? 'kmh' : 'mph';
+  try { localStorage.setItem('hv_speed_unit', speedUnit); } catch (_) {}
+  applySpeedUnitUI();
+  toast('Speed unit set to ' + (speedUnit === 'kmh' ? 'km/h' : 'MPH'));
+}
+
+// Bench Motor Test Slider Logic
+function buildTestPacket(mask, cmdL, cmdR) {
+  const buf = new ArrayBuffer(106), dv = new DataView(buf), u8a = new Uint8Array(buf);
+  dv.setUint16(0, 0xABCE, true);
+  dv.setUint8(2, 6); // CFG_ACT_TEST
+  dv.setUint8(3, mask);
+  dv.setUint32(4, CAL_MAGIC, true);
+  dv.setInt16(8, Math.max(-1000, Math.min(1000, Math.round(cmdL))), true);
+  dv.setInt16(10, Math.max(-1000, Math.min(1000, Math.round(cmdR))), true);
+  dv.setUint16(104, crc16(u8a, 104), true);
+  return u8a;
+}
+
+async function sendRaw(u8a) {
+  if (!rxChar || bleBusy) return;
+  bleBusy = true;
+  try { await rxChar.writeValueWithoutResponse(u8a); }
+  catch (_) {}
+  finally { bleBusy = false; }
+}
+
+function sendTestFrame() {
+  if (!rxChar) return;
+  const pct = parseInt(document.getElementById('testSlider').value, 10) || 0;
+  const mask = pct === 0 ? 0 : (parseInt(document.getElementById('testMotor').value, 10) || 3);
+  const cmd = pct * 10;
+  sendRaw(buildTestPacket(mask, cmd, cmd));
+}
+
+function onTestSliderInput() {
+  const sl = document.getElementById('testSlider');
+  const pct = parseInt(sl.value, 10) || 0;
+  document.getElementById('testPct').textContent = (pct > 0 ? '+' : '') + pct + '%';
+
+  const pill = document.getElementById('testStatePill');
+  if (pct === 0 || !rxChar) {
+    if (testTimer) { clearInterval(testTimer); testTimer = null; }
+    pill.textContent = 'Idle'; pill.className = 'pill';
+    if (rxChar) sendTestFrame();
+  } else {
+    pill.textContent = 'Active'; pill.className = 'pill warn';
+    sendTestFrame();
+    if (!testTimer) testTimer = setInterval(sendTestFrame, 150);
+  }
+}
+
+function stopMotorTest() {
+  if (testTimer) { clearInterval(testTimer); testTimer = null; }
+  document.getElementById('testSlider').value = 0;
+  document.getElementById('testPct').textContent = '0%';
+  const pill = document.getElementById('testStatePill');
+  pill.textContent = 'Idle'; pill.className = 'pill';
+  if (rxChar) sendRaw(buildTestPacket(0, 0, 0));
+}
+
+function toggleTestFullRange() {
+  const full = document.getElementById('testFullChk').checked;
+  const sl = document.getElementById('testSlider');
+  sl.min = full ? -100 : -50;
+  sl.max = full ? 100 : 50;
+  const val = parseInt(sl.value, 10) || 0;
+  if (!full && Math.abs(val) > 50) {
+    sl.value = val > 0 ? 50 : -50;
+    onTestSliderInput();
+  }
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopMotorTest(); });
+
+// Tabs & Helpers
+document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.tab,.pane').forEach(e => e.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(btn.dataset.tab).classList.add('active');
+  if (btn.dataset.tab === 'rt') drawScope();
+});
+
+function switchCalTab(id, btn) {
+  document.querySelectorAll('.cal-tab,.cal-pane').forEach(e => e.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.style.display = 'none', 2900);
+}
+function setConnected(ok) {
+  if (!ok) stopMotorTest();
+  ['btnRead','btnWrite','btnSave','btnCal','btnResetAll','btnStream','testSlider','btnTestStop'].forEach(id => {
+    document.getElementById(id).disabled = !ok;
+  });
+  const p = document.getElementById('connPill');
+  p.textContent = ok ? 'Connected' : 'Disconnected';
+  p.className = 'pill ' + (ok ? 'ok' : '');
+  document.getElementById('btnConn').textContent = ok ? 'Disconnect' : 'Connect BLE';
+}
+
+function onDrivetrainChange() {
+  const isHub = document.getElementById('drivetrain_type').value === 'hub';
+  const r = document.getElementById('drive_ratio');
+  if (isHub) r.value = '1.00';
+  r.disabled = isHub;
+}
+function useLiveAdc() {
+  document.getElementById('bat_calib_adc').value = lastRawAdc;
+  toast('Set ADC to live reading ' + lastRawAdc);
+}
+function applyBattCalWiz(writeNow) {
+  const v = parseFloat(document.getElementById('wizVolts').value);
+  if (!(v > 4 && v < 80)) { toast('Enter a valid voltage in Volts'); return; }
+  if (lastRawAdc < 100) { toast('Waiting for valid live ADC reading'); return; }
+  document.getElementById('bat_calib_real_mv').value = Math.round(v * 1000);
+  document.getElementById('bat_calib_adc').value = lastRawAdc;
+  if (writeNow && rxChar) {
+    sendPkt(1, 0);
+    toast(`Calibrated to ${v.toFixed(2)} V (ADC ${lastRawAdc}) & applied live`);
+  } else {
+    toast(`Updated to ${Math.round(v*1000)} mV @ ${lastRawAdc} ADC — click Write Live`);
+  }
+}
+function calcDcGain() {
+  const psu = parseFloat(document.getElementById('hlpPsu').value);
+  const shown = parseFloat(document.getElementById('hlpShown').value);
+  const cur = parseFloat(document.getElementById('dc_a2bit_conv').value) || 76;
+  if (!(psu > 0) || !(shown > 0)) { toast('Enter positive PSU & Shown amps'); return; }
+  const next = Math.max(5, Math.min(200, cur * (shown / psu)));
+  document.getElementById('dc_a2bit_conv').value = next.toFixed(1);
+  toast('Updated DC-Link Gain to ' + next.toFixed(1) + ' — click Write Live');
+}
+function calcPhaseGain() {
+  const trueR = parseFloat(document.getElementById('hlpTrueRs').value);
+  const escR  = parseFloat(document.getElementById('hlpEscRs').value);
+  const cur = parseFloat(document.getElementById('a2bit_conv').value) || 76;
+  if (!(trueR > 0) || !(escR > 0)) { toast('Enter positive resistance values'); return; }
+  const next = Math.max(5, Math.min(200, cur * (trueR / escR)));
+  document.getElementById('a2bit_conv').value = next.toFixed(1);
+  toast('Updated Phase Gain to ' + next.toFixed(1) + ' — Write Live & re-run Auto-Cal');
+}
+function applyTempCalWiz(writeNow) {
+  const actual = parseFloat(document.getElementById('wizTemp').value);
+  if (isNaN(actual) || actual < -20 || actual > 85) { toast('Enter valid actual temperature in °C'); return; }
+  if (lastTempC === null) { toast('Connect BLE first so live temp is read'); return; }
+  const curOff = parseFloat(document.getElementById('temp_offset_c').value) || 0;
+  const nextOff = Math.max(-50, Math.min(50, curOff + (actual - lastTempC)));
+  document.getElementById('temp_offset_c').value = nextOff.toFixed(1);
+  if (writeNow && rxChar) {
+    sendPkt(1, 0);
+    toast(`Temp offset set to ${nextOff.toFixed(1)} °C & applied live`);
+  } else {
+    toast(`Temp offset set to ${nextOff.toFixed(1)} °C — click Write Live`);
+  }
+}
+function resetSection(keys) {
+  keys.forEach(k => { const el=document.getElementById(k); if(el) el.value = DEFAULTS[k]; });
+  if (keys.includes('drive_ratio')) {
+    document.getElementById('drivetrain_type').value = 'hub';
+    onDrivetrainChange();
+  }
+  drawScope();
+  toast('Section reset to defaults (click Write Live to apply)');
+}
+
+// Setup Wizard Logic
+function openWizard() {
+  const lOn = document.getElementById('left_ena').value === '1';
+  const rOn = document.getElementById('right_ena').value === '1';
+  document.getElementById('w_motors').value = (lOn && rOn) ? 'LR' : rOn ? 'R' : 'L';
+  const pp = parseInt(document.getElementById(rOn && !lOn ? 'pole_pairs_r' : 'pole_pairs_l').value, 10) || 7;
+  document.getElementById('w_poles').value = pp * 2;
+  document.getElementById('w_comm').value = document.getElementById('comm_mode').value;
+
+  const curRatio = parseFloat(document.getElementById('drive_ratio').value) || 1.0;
+  setWizDrive(Math.abs(curRatio - 1.0) < 0.01 ? 'hub' : 'mid');
+  document.getElementById('w_ratio').value = curRatio.toFixed(2);
+
+  document.getElementById('w_unit').value = 'mm';
+  document.getElementById('w_diam').value = document.getElementById('wheel_diam_mm').value || 165;
+
+  wizStep = 1;
+  renderWizStep();
+  document.getElementById('wizModal').classList.add('open');
+}
+function closeWizard() { document.getElementById('wizModal').classList.remove('open'); }
+function setWizDrive(kind) {
+  wizDrive = kind;
+  document.getElementById('wc_hub').classList.toggle('sel', kind === 'hub');
+  document.getElementById('wc_mid').classList.toggle('sel', kind === 'mid');
+  document.getElementById('w_gearing_box').style.display = kind === 'mid' ? 'block' : 'none';
+  if (kind === 'hub') document.getElementById('w_ratio').value = '1.00';
+  updateWizPreview();
+}
+function calcWizRatio() {
+  const m = parseFloat(document.getElementById('w_mot_t').value) || 15;
+  const w = parseFloat(document.getElementById('w_whl_t').value) || 36;
+  document.getElementById('w_ratio').value = Math.max(0.25, Math.min(11.75, w / m)).toFixed(2);
+  updateWizPreview();
+}
+function convertWizDiamUnit() {
+  const u = document.getElementById('w_unit').value;
+  const el = document.getElementById('w_diam');
+  const v = parseFloat(el.value) || 90;
+  el.value = (u === 'in') ? (v / 25.4).toFixed(2) : Math.round(v * 25.4);
+  el.step = (u === 'in') ? '0.1' : '1';
+  updateWizPreview();
+}
+function setWizTire(mm) {
+  const u = document.getElementById('w_unit').value;
+  document.getElementById('w_diam').value = (u === 'in') ? (mm / 25.4).toFixed(2) : mm;
+  updateWizPreview();
+}
+function getWizWheelMm() {
+  const v = parseFloat(document.getElementById('w_diam').value) || 90;
+  return Math.max(20, Math.min(511, Math.round(document.getElementById('w_unit').value === 'in' ? v * 25.4 : v)));
+}
+function updateWizPreview() {
+  const ratio = wizDrive === 'hub' ? 1.0 : Math.max(0.25, Math.min(11.75, parseFloat(document.getElementById('w_ratio').value) || 1.0));
+  const mm = getWizWheelMm();
+  const kmh1k = (1000 / ratio) * Math.PI * (mm / 1000) * 0.06;
+  const mph1k = kmh1k * 0.62137119;
+  document.getElementById('w_preview').innerHTML =
+    `Wheel: <b>${mm} mm</b> (${(mm/25.4).toFixed(1)}") &bull; Ratio: <b>${ratio.toFixed(2)}:1</b><br>` +
+    `At 1,000 motor RPM &rarr; <b>${speedUnit === 'kmh' ? kmh1k.toFixed(1)+' km/h' : mph1k.toFixed(1)+' mph'}</b> (${speedUnit === 'kmh' ? mph1k.toFixed(1)+' mph' : kmh1k.toFixed(1)+' km/h'})`;
+}
+function renderWizStep() {
+  document.getElementById('wizTitle').textContent = `Setup Wizard (${wizStep}/4)`;
+  document.querySelectorAll('.step-dot').forEach((d, i) => d.classList.toggle('on', i < wizStep));
+  document.querySelectorAll('.wiz-step').forEach(s => s.classList.toggle('active', parseInt(s.dataset.step, 10) === wizStep));
+  document.getElementById('w_prev').disabled = (wizStep === 1);
+  document.getElementById('w_apply_only').style.display = (wizStep === 4) ? 'inline-block' : 'none';
+  document.getElementById('w_next').textContent = (wizStep === 4) ? (rxChar ? 'Apply & Auto-Cal' : 'Apply Offline') : 'Next';
+  updateWizPreview();
+  if (wizStep === 4) {
+    const mot = document.getElementById('w_motors').value;
+    const poles = parseInt(document.getElementById('w_poles').value, 10) || 14;
+    const pp = Math.max(1, Math.min(30, Math.round(poles / 2)));
+    const ratio = wizDrive === 'hub' ? 1.0 : parseFloat(document.getElementById('w_ratio').value) || 1.0;
+    const mm = getWizWheelMm();
+    document.getElementById('w_summary').innerHTML =
+      `<b>Motors:</b> ${mot === 'LR' ? 'Dual (Left + Right)' : mot === 'L' ? 'Left Only' : 'Right Only'}<br>` +
+      `<b>Magnet Poles:</b> ${poles} (${pp} pole pairs)<br>` +
+      `<b>Drivetrain:</b> ${wizDrive === 'hub' ? 'Hub / Direct Drive (1.00:1)' : `Mid-Drive / Belt (${ratio.toFixed(2)}:1)`}<br>` +
+      `<b>Tire Size:</b> ${mm} mm (${(mm/25.4).toFixed(1)}")`;
+  }
+}
+function wizNav(dir) {
+  if (dir > 0 && wizStep === 4) { finishWizard(!!rxChar); return; }
+  wizStep = Math.max(1, Math.min(4, wizStep + dir));
+  renderWizStep();
+}
+async function finishWizard(runCal) {
+  const mot = document.getElementById('w_motors').value;
+  const pp = Math.max(1, Math.min(30, Math.round((parseInt(document.getElementById('w_poles').value, 10) || 14) / 2)));
+  const ratio = wizDrive === 'hub' ? 1.0 : Math.max(0.25, Math.min(11.75, parseFloat(document.getElementById('w_ratio').value) || 1.0));
+  const mm = getWizWheelMm();
+
+  document.getElementById('left_ena').value = (mot === 'L' || mot === 'LR') ? '1' : '0';
+  document.getElementById('right_ena').value = (mot === 'R' || mot === 'LR') ? '1' : '0';
+  document.getElementById('pole_pairs_l').value = pp;
+  document.getElementById('pole_pairs_r').value = pp;
+  document.getElementById('comm_mode').value = document.getElementById('w_comm').value;
+  document.getElementById('drivetrain_type').value = wizDrive;
+  document.getElementById('drive_ratio').value = ratio.toFixed(2);
+  document.getElementById('wheel_diam_mm').value = mm;
+  onDrivetrainChange();
+  closeWizard();
+
+  if (rxChar) {
+    stopMotorTest();
+    await sendPkt(1, 0);
+    if (runCal) {
+      setTimeout(() => sendPkt(4, 0), 220);
+      toast('Config applied! Starting Auto-Calibration...');
+    } else {
+      toast('Wizard settings applied live (click Save Flash to keep)');
+    }
+  } else {
+    toast('Wizard values staged — connect BLE and Write Live');
+  }
+}
+
+function crc16(u8, len) {
+  let c = 0xFFFF;
+  for (let i = 0; i < len; i++) {
+    c ^= (u8[i] << 8);
+    for (let b = 0; b < 8; b++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+  }
+  return c;
+}
+
+function populateForm(dv, off) {
+  const f=(o)=>dv.getFloat32(off+o,true), u32=(o)=>dv.getUint32(off+o,true),
+        u16=(o)=>dv.getUint16(off+o,true), i16=(o)=>dv.getInt16(off+o,true), u8=(o)=>dv.getUint8(off+o);
+  document.getElementById('bat_calib_real_mv').value    = u32(4);
+  document.getElementById('bat_ov_start_mv').value      = u16(8) * 10;
+  document.getElementById('bat_ov_max_mv').value        = u16(10) * 10;
+  document.getElementById('dc_a2bit_conv').value        = f(12).toFixed(1);
+  document.getElementById('bat_ov_hard_mv').value       = u32(16);
+  document.getElementById('i_mot_max_a').value          = f(20).toFixed(1);
+  document.getElementById('i_dc_max_a').value           = f(24).toFixed(1);
+  document.getElementById('i_dc_chop_a').value          = f(28).toFixed(1);
+  document.getElementById('smart_brake_hold_a').value   = f(32).toFixed(1);
+  document.getElementById('fw_max_a').value             = f(36).toFixed(1);
+  document.getElementById('phase_adv_max_deg').value    = f(40).toFixed(1);
+  document.getElementById('a2bit_conv').value           = f(44).toFixed(1);
+  document.getElementById('steer_coeff').value          = f(48).toFixed(2);
+  document.getElementById('input_filter_alpha').value   = f(52).toFixed(2);
+  document.getElementById('cal_current_a').value        = f(56).toFixed(1);
+
+  document.getElementById('temp_offset_c').value        = (i16(60) / 10.0).toFixed(1);
+  const regCa = u16(62);
+  document.getElementById('i_regen_max_a').value        = ((regCa === 0 || regCa > 6000) ? f(20) : regCa / 100.0).toFixed(1);
+
+  document.getElementById('foc_current_bw_hz').value    = f(64).toFixed(0);
+  document.getElementById('n_mot_max_rpm').value        = i16(68);
+  document.getElementById('smart_rev_rpm_window').value = u16(70);
+  document.getElementById('fw_lo').value                = i16(72);
+  document.getElementById('fw_hi').value                = i16(74);
+  document.getElementById('bat_calib_adc').value        = u16(76);
+  document.getElementById('bat_low1_cell_mv').value     = u16(78);
+  document.getElementById('bat_low2_cell_mv').value     = u16(80);
+  document.getElementById('bat_dead_cell_mv').value     = u16(82);
+  document.getElementById('usart_timeout_ms').value     = u16(84);
+  document.getElementById('left_ena').value             = u8(86);
+  document.getElementById('right_ena').value            = u8(87);
+  document.getElementById('invert_l').value             = u8(88);
+  document.getElementById('invert_r').value             = u8(89);
+  document.getElementById('pole_pairs_l').value         = u8(90);
+  document.getElementById('pole_pairs_r').value         = u8(91);
+  document.getElementById('comm_mode').value            = u8(92);
+  document.getElementById('smart_brake_ena').value      = u8(93);
+  document.getElementById('fw_ena').value               = u8(94);
+  document.getElementById('bat_cells').value            = u8(95);
+  document.getElementById('uvlo_poweroff_ena').value    = u8(96);
+  document.getElementById('tank_steering').value        = u8(97);
+
+  const packed = u16(98);
+  const wMm = packed & 0x1FF, rCode = (packed >> 9) & 0x7F;
+  const ratio = rCode === 0 ? 1.00 : (rCode <= 100 ? rCode * 0.05 : 5.00 + (rCode - 100) * 0.25);
+  document.getElementById('wheel_diam_mm').value = (wMm > 0 ? wMm : 165);
+  document.getElementById('drive_ratio').value = ratio.toFixed(2);
+  document.getElementById('drivetrain_type').value = (Math.abs(ratio - 1.0) < 0.01) ? 'hub' : 'mid';
+  onDrivetrainChange();
+  drawScope();
+}
+
+function buildConfigPacket(action, arg=0) {
+  const buf = new ArrayBuffer(106), dv = new DataView(buf), u8a = new Uint8Array(buf);
+  dv.setUint16(0, 0xABCE, true); dv.setUint8(2, action); dv.setUint8(3, arg);
+  const off = 4, num = (id)=>parseFloat(document.getElementById(id).value)||0;
+  dv.setUint32(off+0, CAL_MAGIC, true);
+  dv.setUint32(off+4, num('bat_calib_real_mv'), true);
+  dv.setUint16(off+8, Math.round(Math.max(1000, Math.min(7000, num('bat_ov_start_mv') / 10))), true);
+  dv.setUint16(off+10, Math.round(Math.max(1020, Math.min(7200, num('bat_ov_max_mv') / 10))), true);
+  dv.setFloat32(off+12, num('dc_a2bit_conv'), true);
+  dv.setUint32(off+16, num('bat_ov_hard_mv'), true);
+  dv.setFloat32(off+20, num('i_mot_max_a'), true);
+  dv.setFloat32(off+24, num('i_dc_max_a'), true);
+  dv.setFloat32(off+28, num('i_dc_chop_a'), true);
+  dv.setFloat32(off+32, num('smart_brake_hold_a'), true);
+  dv.setFloat32(off+36, num('fw_max_a'), true);
+  dv.setFloat32(off+40, num('phase_adv_max_deg'), true);
+  dv.setFloat32(off+44, num('a2bit_conv'), true);
+  dv.setFloat32(off+48, num('steer_coeff'), true);
+  dv.setFloat32(off+52, num('input_filter_alpha'), true);
+  dv.setFloat32(off+56, num('cal_current_a'), true);
+  dv.setInt16(off+60, Math.round(Math.max(-50, Math.min(50, num('temp_offset_c'))) * 10), true);
+  dv.setUint16(off+62, Math.round(Math.max(1, Math.min(60, num('i_regen_max_a') || 15)) * 100), true);
+  dv.setFloat32(off+64, num('foc_current_bw_hz'), true);
+  dv.setInt16(off+68, num('n_mot_max_rpm'), true);
+  dv.setUint16(off+70, num('smart_rev_rpm_window'), true);
+  dv.setInt16(off+72, num('fw_lo'), true);
+  dv.setInt16(off+74, num('fw_hi'), true);
+  dv.setUint16(off+76, num('bat_calib_adc'), true);
+  dv.setUint16(off+78, num('bat_low1_cell_mv'), true);
+  dv.setUint16(off+80, num('bat_low2_cell_mv'), true);
+  dv.setUint16(off+82, num('bat_dead_cell_mv'), true);
+  dv.setUint16(off+84, num('usart_timeout_ms'), true);
+  dv.setUint8(off+86, num('left_ena'));   dv.setUint8(off+87, num('right_ena'));
+  dv.setUint8(off+88, num('invert_l'));   dv.setUint8(off+89, num('invert_r'));
+  dv.setUint8(off+90, num('pole_pairs_l')); dv.setUint8(off+91, num('pole_pairs_r'));
+  dv.setUint8(off+92, num('comm_mode'));  dv.setUint8(off+93, num('smart_brake_ena'));
+  dv.setUint8(off+94, num('fw_ena'));     dv.setUint8(off+95, num('bat_cells'));
+  dv.setUint8(off+96, num('uvlo_poweroff_ena')); dv.setUint8(off+97, num('tank_steering'));
+
+  const wMm = Math.max(20, Math.min(511, Math.round(num('wheel_diam_mm') || 165)));
+  const ratio = Math.max(0.25, Math.min(11.75, num('drive_ratio') || 1.0));
+  const rCode = ratio <= 5.00 ? Math.round(ratio * 20) : 100 + Math.round((ratio - 5.00) * 4);
+  dv.setUint16(off+98, ((rCode & 0x7F) << 9) | (wMm & 0x1FF), true);
+
+  dv.setUint16(104, crc16(u8a, 104), true);
+  return u8a;
+}
+
+const SCOPE_CH = [
+  {key:'kmh', label:'Speed [mph]',   min:-35,   max:35,   col:'#06b6d4', on:true},
+  {key:'w',   label:'Power [W]',     min:-1500, max:1500, col:'#3b82f6', on:true},
+  {key:'a',   label:'Phase [A]',     min:-30,   max:30,   col:'#10b981', on:true},
+  {key:'idc', label:'Batt [A]',      min:-24,   max:24,   col:'#f59e0b', on:true},
+  {key:'v',   label:'Voltage [V]',   min:20,    max:50,   col:'linear-gradient(90deg,#ef4444,#eab308,#10b981)', on:true}
+];
+const legEl = document.getElementById('scopeLegend');
+SCOPE_CH.forEach(ch => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'leg-btn';
+  b.innerHTML = `<i class="dot" style="background:${ch.col}"></i><span id="leg_${ch.key}">${ch.label}</span>`;
+  b.onclick = () => { ch.on = !ch.on; b.classList.toggle('off', !ch.on); drawScope(); };
+  legEl.appendChild(b);
+});
+
+function valToY(v, min, max, h) {
+  return h - Math.max(0, Math.min(1, (v - min) / (max - min))) * (h - 14) - 7;
+}
+
+function drawScope() {
+  const c = document.getElementById('scope');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = c.clientWidth || 600, h = c.clientHeight || 195;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  }
+  const cs = getComputedStyle(document.body);
+  const scopeBg = cs.getPropertyValue('--scope-bg').trim() || '#090c12';
+  const scopeGrid = cs.getPropertyValue('--scope-grid').trim() || '#172030';
+
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = scopeBg; ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = scopeGrid; ctx.lineWidth = 1;
+  for (let i = 1; i < 6; i++) { const y = (h / 6) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  for (let i = 1; i < 8; i++) { const x = (w / 8) * i; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+
+  const {vMin, vMax} = getVoltBounds();
+  const vCh = SCOPE_CH[4];
+  if (vCh.on) {
+    const yCut = valToY(vMin, vCh.min, vCh.max, h);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(239,68,68,0.4)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(0, yCut); ctx.lineTo(w, yCut); ctx.stroke();
+    ctx.restore();
+  }
+
+  SCOPE_CH.forEach(ch => {
+    if (!ch.on || hist[ch.key].length < 2) return;
+    ctx.save();
+    ctx.lineWidth = 2.1;
+
+    if (ch.key === 'v') {
+      const yTop = valToY(vMax, ch.min, ch.max, h);
+      const yBot = Math.max(yTop + 2, valToY(vMin, ch.min, ch.max, h));
+      const grad = ctx.createLinearGradient(0, yTop, 0, yBot);
+      grad.addColorStop(0.00, '#10b981');
+      grad.addColorStop(0.45, '#eab308');
+      grad.addColorStop(0.75, '#f59e0b');
+      grad.addColorStop(1.00, '#ef4444');
+      ctx.strokeStyle = grad;
+      ctx.shadowColor = 'rgba(245,158,11,0.28)';
+    } else {
+      ctx.strokeStyle = ch.col;
+      ctx.shadowColor = ch.col;
+    }
+
+    ctx.shadowBlur = curTheme === 'light' ? 0 : 4;
+    ctx.beginPath();
+    hist[ch.key].forEach((rawV, i) => {
+      const v = (ch.key === 'kmh' && speedUnit !== 'kmh') ? rawV * 0.62137119 : rawV;
+      const x = (i / 119) * w;
+      const y = valToY(v, ch.min, ch.max, h);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function handleNotify(e) {
+  const dv = e.target.value, u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  if (u8.length < 4) return;
+  const start = dv.getUint16(0, true);
+  if (crc16(u8, u8.length - 2) !== dv.getUint16(u8.length - 2, true)) return;
+
+  if (start === 0xABCF && u8.length === 64) {
+    const vbus = dv.getUint32(2,true) / 1000.0;
+    lastRawAdc = dv.getUint16(6,true);
+    document.getElementById('liveAdc').textContent = lastRawAdc;
+    const temp = dv.getInt16(8,true) / 10.0;
+    lastTempC = temp;
+    document.getElementById('liveTemp').textContent = `${temp.toFixed(1)} °C`;
+    const rpmL = dv.getInt16(10,true), rpmR = dv.getInt16(12,true);
+    const iqL  = dv.getInt32(14,true) / 1000.0, iqR  = dv.getInt32(18,true) / 1000.0;
+    const idcL = dv.getInt32(22,true) / 1000.0, idcR = dv.getInt32(26,true) / 1000.0;
+    const pL   = dv.getInt32(30,true), pR = dv.getInt32(34,true);
+    const dL   = dv.getUint16(38,true) / 10.0, dR = dv.getUint16(40,true) / 10.0;
+    const rsL  = dv.getFloat32(42,true), lsL = dv.getFloat32(46,true);
+    const rsR  = dv.getFloat32(50,true), lsR = dv.getFloat32(54,true);
+    const calL = dv.getUint8(58), calR = dv.getUint8(59), flt = dv.getUint8(60);
+
+    const lOn = document.getElementById('left_ena').value === '1';
+    const rOn = document.getElementById('right_ena').value === '1';
+    const invL = document.getElementById('invert_l').value === '1';
+    const invR = document.getElementById('invert_r').value === '1';
+    const effL = invL ? -rpmL : rpmL, effR = invR ? -rpmR : rpmR;
+    const activeRpm = (lOn && rOn) ? (effL + effR) / 2 : lOn ? effL : rOn ? effR : (Math.abs(rpmL) >= Math.abs(rpmR) ? rpmL : rpmR);
+
+    const ratio = Math.max(0.25, parseFloat(document.getElementById('drive_ratio').value) || 1.0);
+    const wheelMm = Math.max(20, parseFloat(document.getElementById('wheel_diam_mm').value) || 165);
+    const kmh = (activeRpm / ratio) * Math.PI * (wheelMm / 1000) * 0.06;
+    const mph = kmh * 0.62137119;
+
+    const dispSpd = speedUnit === 'kmh' ? kmh : mph;
+    const altSpd  = speedUnit === 'kmh' ? `${mph.toFixed(1)} mph` : `${kmh.toFixed(1)} km/h`;
+
+    const activeIq   = Math.abs(iqL) >= Math.abs(iqR) ? iqL : iqR;
+    const activeDuty = Math.max(dL, dR);
+    const {cells, vMin, vMax} = getVoltBounds();
+    const vCol = voltageColor(vbus, vMin, vMax);
+
+    setGauge(0, dispSpd, `${altSpd} • ${Math.round(activeRpm)} RPM`);
+    setGauge(1, pL + pR, `L:${pL}W R:${pR}W`);
+    setGauge(2, activeIq, `L:${iqL.toFixed(1)}A R:${iqR.toFixed(1)}A`);
+    setGauge(3, idcL + idcR, `L:${idcL.toFixed(1)}A R:${idcR.toFixed(1)}A`);
+    setGauge(4, vbus, `${(vbus/cells).toFixed(2)}V/cell (${cells}S)`, vCol);
+    setGauge(5, activeDuty, `ADC: ${lastRawAdc}`);
+
+    document.getElementById('tempPill').textContent = `${temp.toFixed(1)} °C`;
+
+    const cL = document.getElementById('calBadgeL');
+    cL.textContent = calL ? 'Calibrated' : 'Uncalibrated'; cL.className = 'pill ' + (calL ? 'ok' : 'warn');
+    const cR = document.getElementById('calBadgeR');
+    cR.textContent = calR ? 'Calibrated' : 'Uncalibrated'; cR.className = 'pill ' + (calR ? 'ok' : 'warn');
+
+    document.getElementById('motRL_L').textContent = `${rsL.toFixed(3)}Ω / ${lsL.toFixed(0)}µH`;
+    document.getElementById('motIq_L').textContent = `${iqL.toFixed(1)} A`;
+    document.getElementById('motIdc_L').textContent = `${idcL.toFixed(1)} A`;
+    document.getElementById('motRL_R').textContent = `${rsR.toFixed(3)}Ω / ${lsR.toFixed(0)}µH`;
+    document.getElementById('motIq_R').textContent = `${iqR.toFixed(1)} A`;
+    document.getElementById('motIdc_R').textContent = `${idcR.toFixed(1)} A`;
+
+    const fp = document.getElementById('faultPill'), fNames = [];
+    if (flt & 1)  fNames.push('UVLO'); if (flt & 2)  fNames.push('OVLO');
+    if (flt & 8)  fNames.push('HALL'); if (flt & 16) fNames.push('OC');
+    if (flt & 4)  fNames.push('NoTX');
+    fp.textContent = fNames.length ? fNames.join('+') : 'No Faults';
+    fp.className = 'pill ' + (flt & 27 ? 'err' : flt & 4 ? 'warn' : 'ok');
+
+    if (!scopePaused) {
+      [[hist.kmh, kmh], [hist.w, pL+pR], [hist.a, activeIq], [hist.idc, idcL+idcR], [hist.v, vbus]].forEach(([arr, v]) => {
+        arr.push(v); if (arr.length > 120) arr.shift();
+      });
+      drawScope();
+    }
+  } else if (start === 0xABD0 && u8.length === 106) {
+    const act = dv.getUint8(2), st = dv.getUint8(3);
+    if (act === 5 || act === 6) return;
+    populateForm(dv, 4);
+    const msg = st===2 ? 'Rejected: stop motors first!' : st===3 ? 'Operation failed!' :
+                act===2 ? 'Saved to STM32 Flash!' : act===3 ? 'Reset to defaults!' :
+                act===4 ? 'Auto-Calibration complete!' : act===1 ? 'Applied live!' : 'Config loaded';
+    toast(msg);
+  }
+}
+
+async function sendPkt(action, arg=0) {
+  if (!rxChar) return;
+  while (bleBusy) await new Promise(r => setTimeout(r, 10));
+  bleBusy = true;
+  try { await rxChar.writeValueWithoutResponse(buildConfigPacket(action, arg)); }
+  finally { bleBusy = false; }
+}
+
+document.getElementById('btnConn').onclick = async () => {
+  if (bleDev && bleDev.gatt.connected) { stopMotorTest(); bleDev.gatt.disconnect(); return; }
+  try {
+    bleDev = await navigator.bluetooth.requestDevice({filters:[{name:'HoverVESC-RX'}], optionalServices:[NUS_SVC]});
+    bleDev.addEventListener('gattserverdisconnected', () => setConnected(false));
+    const srv = await bleDev.gatt.connect();
+    const svc = await srv.getPrimaryService(NUS_SVC);
+    rxChar = await svc.getCharacteristic(NUS_RX);
+    txChar = await svc.getCharacteristic(NUS_TX);
+    await txChar.startNotifications();
+    txChar.addEventListener('characteristicvaluechanged', handleNotify);
+    setConnected(true);
+    streamOn = true;
+    document.getElementById('btnStream').textContent = 'Stream: On';
+    setTimeout(() => sendPkt(0, 0), 200);
+    setTimeout(() => sendPkt(5, 1), 420);
+  } catch (err) { toast('BLE Error: ' + err.message); }
+};
+
+document.getElementById('btnWizard').onclick   = openWizard;
+document.getElementById('btnRead').onclick     = () => sendPkt(0, 0);
+document.getElementById('btnWrite').onclick    = () => sendPkt(1, 0);
+document.getElementById('btnSave').onclick     = async () => { await sendPkt(1, 0); setTimeout(() => sendPkt(2, 0), 120); };
+document.getElementById('btnResetAll').onclick = () => { if (confirm('Reset ALL settings to firmware defaults?')) { stopMotorTest(); sendPkt(3, 0); } };
+document.getElementById('btnCal').onclick      = () => { if (confirm('Keep wheels off the ground! Start Auto-Calibration now?')) { stopMotorTest(); sendPkt(4, 0); } };
+
+document.getElementById('btnStream').onclick = () => {
+  streamOn = !streamOn;
+  document.getElementById('btnStream').textContent = streamOn ? 'Stream: On' : 'Stream: Off';
+  sendPkt(5, streamOn ? 1 : 0);
+};
+document.getElementById('btnPauseScope').onclick = (e) => { scopePaused = !scopePaused; e.target.textContent = scopePaused ? 'Resume' : 'Pause'; };
+document.getElementById('btnClearScope').onclick = () => { Object.values(hist).forEach(a => a.length = 0); drawScope(); };
+
+window.addEventListener('resize', drawScope);
+onDrivetrainChange();
+applySpeedUnitUI();
+setTheme(curTheme);
+</script>
+</body>
+</html>
